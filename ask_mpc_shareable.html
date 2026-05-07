@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- ─── Sharing metadata ─── -->
+<title>Ask MPC — Design Prototype</title>
+<meta name="description" content="Design prototype for Ask MPC: an AI assistant for My Practice Cloud that helps practice managers understand what is happening and what to do next.">
+<meta property="og:title" content="Ask MPC — Design Prototype">
+<meta property="og:description" content="Design prototype for Ask MPC: an AI assistant that proactively surfaces issues and answers practice managers' questions in plain English.">
+<meta property="og:type" content="website">
+<meta name="robots" content="noindex">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+
+/* ─── RESET ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { width: 100%; height: 100%; }
+body { width: 100%; min-height: 100%; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+button { cursor: pointer; border: none; background: none; font-family: inherit; }
+input { border: none; outline: none; background: none; font-family: inherit; }
+
+/* ─── ROOT ─── */
+:root {
+  --bg:              #F8F5F0;
+  --bg-sidebar:      #F1EDE6;
+  --bg-card:         #FFFFFF;
+  --border:          #E4DDD4;
+  --border-soft:     #EDE8E2;
+  --text-primary:    #1A1917;
+  --text-secondary:  #6B6560;
+  --text-muted:      #A8A09A;
+  --accent:          #3B6B52;
+  --accent-light:    #EBF4EF;
+  --accent-mid:      #2D5540;
+
+  --issue-red-bg:    rgba(168, 55, 50, 0.055);
+  --issue-red-border:rgba(168, 55, 50, 0.18);
+  --issue-red-text:  #8B3530;
+  --issue-red-dot:   #B84040;
+
+  --issue-amber-bg:  rgba(152, 100, 28, 0.065);
+  --issue-amber-border:rgba(152,100,28,0.18);
+  --issue-amber-text:#7A5418;
+  --issue-amber-dot: #B07830;
+
+  --issue-green-bg:  rgba(59, 107, 82, 0.065);
+  --issue-green-border:rgba(59,107,82,0.18);
+  --issue-green-text:#2D5540;
+  --issue-green-dot: #3B6B52;
+}
+
+/* ─── PROTOTYPE BANNER ─── */
+.proto-banner {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 9999;
+  background: #1A1917;
+  color: rgba(255,255,255,0.7);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  padding: 7px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.proto-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.proto-pill {
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 100px;
+  padding: 2px 9px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.6);
+}
+.proto-label { color: rgba(255,255,255,0.45); }
+.proto-label strong { color: rgba(255,255,255,0.75); font-weight: 500; }
+.proto-right { color: rgba(255,255,255,0.35); font-size: 10.5px; }
+
+/* ─── LAYOUT ─── */
+body {
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell {
+  display: flex;
+  flex: 1;
+  height: calc(100vh - 33px); /* subtract banner height */
+  margin-top: 33px;
+  overflow: hidden;
+}
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  width: 236px;
+  min-width: 236px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.sidebar-logo {
+  padding: 26px 22px 22px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 14.5px;
+  font-weight: 400;
+  letter-spacing: 0.07em;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.logo-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent); flex-shrink: 0;
+}
+
+.sidebar-section { padding: 18px 14px 8px; }
+.sidebar-label {
+  font-size: 9.5px; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--text-muted);
+  padding: 0 8px; margin-bottom: 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 9px 8px; border-radius: 7px; cursor: pointer;
+  color: var(--text-secondary); font-size: 13px;
+  transition: background 0.14s, color 0.14s;
+}
+.nav-item:hover { background: rgba(0,0,0,0.04); }
+.nav-item.active {
+  background: var(--bg-card); color: var(--text-primary);
+  font-weight: 500; box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+}
+.nav-icon {
+  width: 15px; height: 15px; opacity: 0.5; flex-shrink: 0;
+  transition: opacity 0.14s;
+}
+.nav-item.active .nav-icon { opacity: 0.85; }
+
+.recent-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 9px 8px; border-radius: 7px; cursor: pointer;
+  color: var(--text-secondary); font-size: 12px; line-height: 1.45;
+  transition: background 0.14s;
+}
+.recent-item:hover { background: rgba(0,0,0,0.04); }
+.recent-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--border); flex-shrink: 0; margin-top: 5px;
+}
+
+/* ─── MAIN PANEL ─── */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20px 40px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.topbar-left { display: flex; flex-direction: column; gap: 1px; }
+.topbar-title {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 20px; font-weight: 400; font-style: italic;
+  color: var(--text-primary); letter-spacing: 0.01em; line-height: 1.2;
+}
+.topbar-greeting {
+  font-size: 12px; color: var(--text-muted);
+}
+.topbar-greeting strong { color: var(--text-secondary); font-weight: 500; }
+.live-badge {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--text-muted);
+}
+.live-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--accent); animation: live-pulse 2.4s ease-in-out infinite;
+}
+@keyframes live-pulse { 0%,100%{opacity:1} 50%{opacity:0.22} }
+
+/* ─── ATTENTION SECTION ─── */
+.attention-section {
+  padding: 18px 40px 0;
+  flex-shrink: 0;
+}
+.attention-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 11px;
+}
+.attention-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--text-muted);
+  display: flex; align-items: center; gap: 7px;
+}
+.attention-count {
+  background: rgba(168,55,50,0.09); color: var(--issue-red-text);
+  border-radius: 10px; padding: 1px 7px;
+  font-size: 9.5px; font-weight: 600; letter-spacing: 0.06em;
+}
+.attention-meta { font-size: 10.5px; color: var(--text-muted); }
+
+.issue-cards { display: flex; flex-direction: column; gap: 7px; }
+
+.issue-card {
+  display: flex; align-items: center; gap: 14px;
+  padding: 11px 14px; border-radius: 9px; border: 1px solid;
+  cursor: pointer; transition: all 0.18s; position: relative;
+  opacity: 0; animation: card-appear 0.3s ease forwards;
+}
+.issue-card:nth-child(1) { animation-delay: 0.3s; }
+.issue-card:nth-child(2) { animation-delay: 0.65s; }
+.issue-card:nth-child(3) { animation-delay: 1.0s; }
+@keyframes card-appear {
+  from { opacity: 0; transform: translateY(5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.issue-card.red   { background: var(--issue-red-bg);   border-color: var(--issue-red-border); }
+.issue-card.amber { background: var(--issue-amber-bg); border-color: var(--issue-amber-border); }
+.issue-card.green { background: var(--issue-green-bg); border-color: var(--issue-green-border); }
+.issue-card:hover:not(.discussing) { transform: translateX(2px); filter: brightness(0.97); }
+.issue-card.discussing { opacity: 0.5; pointer-events: none; }
+.issue-card.discussing::after {
+  content: 'Discussing';
+  position: absolute; right: 14px;
+  font-size: 10px; color: var(--text-muted); font-weight: 500; letter-spacing: 0.04em;
+}
+.issue-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.issue-card.red   .issue-dot { background: var(--issue-red-dot); }
+.issue-card.amber .issue-dot { background: var(--issue-amber-dot); }
+.issue-card.green .issue-dot { background: var(--issue-green-dot); }
+.issue-type {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.09em;
+  text-transform: uppercase; flex-shrink: 0; min-width: 110px;
+}
+.issue-card.red   .issue-type { color: var(--issue-red-text); }
+.issue-card.amber .issue-type { color: var(--issue-amber-text); }
+.issue-card.green .issue-type { color: var(--issue-green-text); }
+.issue-summary {
+  flex: 1; font-size: 12.5px; color: var(--text-secondary);
+  line-height: 1.4; min-width: 0;
+}
+.issue-summary strong { color: var(--text-primary); font-weight: 500; }
+.issue-ask {
+  font-size: 11px; font-weight: 500; color: var(--accent);
+  white-space: nowrap; flex-shrink: 0;
+  padding: 5px 11px; border-radius: 100px;
+  border: 1px solid rgba(59,107,82,0.25);
+  transition: all 0.15s;
+}
+.issue-ask:hover { background: var(--accent); color: #fff; }
+
+/* ─── DIVIDER ─── */
+.section-divider {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 40px 0; flex-shrink: 0;
+}
+.divider-line { flex: 1; height: 1px; background: var(--border-soft); }
+.divider-label {
+  font-size: 10px; font-weight: 500; color: var(--text-muted);
+  letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+}
+
+/* ─── CONVERSATION ─── */
+.conversation {
+  flex: 1; overflow-y: auto; padding: 16px 40px 0;
+  display: flex; flex-direction: column; gap: 16px;
+}
+.conversation::-webkit-scrollbar { width: 4px; }
+.conversation::-webkit-scrollbar-track { background: transparent; }
+.conversation::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+.convo-trigger { display: flex; align-items: center; gap: 7px; }
+.trigger-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--bg-sidebar); border: 1px solid var(--border);
+  border-radius: 100px; padding: 5px 12px;
+  font-size: 11px; color: var(--text-secondary);
+}
+.trigger-chip-dot {
+  width: 5px; height: 5px; border-radius: 50%; background: var(--issue-red-dot);
+}
+.msg-user {
+  align-self: flex-end; max-width: 500px;
+  background: var(--accent); color: #fff;
+  padding: 12px 17px; border-radius: 16px 16px 4px 16px;
+  font-size: 14px; line-height: 1.55;
+}
+.msg-ai {
+  align-self: flex-start; max-width: 640px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 16px 16px 16px;
+  padding: 18px 22px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+}
+.ai-tag {
+  font-size: 9.5px; font-weight: 600; letter-spacing: 0.13em;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 10px;
+}
+.ai-body { font-size: 13.5px; line-height: 1.75; color: #3D3830; }
+.ai-body strong { color: var(--text-primary); font-weight: 600; }
+.next-step {
+  margin-top: 13px; padding: 11px 14px;
+  background: var(--accent-light); border-radius: 8px;
+  font-size: 12.5px; color: var(--accent-mid); line-height: 1.6;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.next-step-icon { flex-shrink: 0; margin-top: 1px; }
+.next-step strong { font-weight: 600; }
+.card-actions {
+  display: flex; align-items: center; gap: 9px;
+  margin-top: 14px; flex-wrap: wrap;
+}
+.card-btn {
+  font-size: 12px; font-weight: 500; color: var(--accent);
+  padding: 6px 13px; border: 1px solid rgba(59,107,82,0.28);
+  border-radius: 100px; cursor: pointer; transition: all 0.15s; background: transparent;
+}
+.card-btn:hover { background: var(--accent); color: #fff; }
+.feedback-row { margin-left: auto; display: flex; gap: 6px; }
+.thumb {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 1px solid var(--border); color: var(--text-muted);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; cursor: pointer; transition: all 0.14s;
+}
+.thumb:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ─── SUGGESTIONS ─── */
+.suggestions { padding: 12px 40px 10px; flex-shrink: 0; }
+.sug-label {
+  font-size: 10px; font-weight: 500; letter-spacing: 0.09em;
+  text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;
+}
+.pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.pill {
+  font-size: 12px; color: var(--text-secondary); cursor: pointer;
+  padding: 6px 13px; border: 1px solid var(--border-soft);
+  border-radius: 100px; background: var(--bg-card); transition: all 0.15s;
+}
+.pill:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ─── INPUT ─── */
+.input-zone { padding: 10px 40px 24px; flex-shrink: 0; }
+.input-wrap {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg-card); border: 1.5px solid var(--border);
+  border-radius: 12px; padding: 11px 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.input-wrap:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(59,107,82,0.08);
+}
+.input-field { flex: 1; font-size: 13.5px; color: var(--text-primary); }
+.input-field::placeholder { color: #C0B8B0; }
+.input-hint { font-size: 11px; color: var(--text-muted); flex-shrink: 0; letter-spacing: 0.02em; }
+.send-btn {
+  width: 34px; height: 34px; border-radius: 8px; background: var(--accent);
+  flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background 0.15s;
+}
+.send-btn:hover { background: var(--accent-mid); }
+.send-btn svg { width: 15px; height: 15px; fill: #fff; }
+
+</style>
+</head>
+<body>
+
+<!-- ─── PROTOTYPE BANNER ─── -->
+<div class="proto-banner">
+  <div class="proto-banner-left">
+    <span class="proto-pill">Prototype</span>
+    <span class="proto-label"><strong>Ask MPC</strong> — Design exploration, May 2026. This is a static mockup, not a live product.</span>
+  </div>
+  <span class="proto-right">My Practice Cloud · Confidential</span>
+</div>
+
+<div class="app-shell">
+
+  <!-- ════════════ SIDEBAR ════════════ -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-dot"></span>
+      My Practice Cloud
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Menu</div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+          <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1"/>
+          <rect x="9" y="1.5" width="5.5" height="5.5" rx="1"/>
+          <rect x="1.5" y="9" width="5.5" height="5.5" rx="1"/>
+          <rect x="9" y="9" width="5.5" height="5.5" rx="1"/>
+        </svg>
+        Overview
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+          <rect x="2" y="2" width="12" height="12" rx="2"/>
+          <line x1="2" y1="6" x2="14" y2="6"/>
+          <line x1="6" y1="2" x2="6" y2="6"/>
+          <line x1="10" y1="2" x2="10" y2="6"/>
+        </svg>
+        Appointments
+      </div>
+      <div class="nav-item">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+          <line x1="2" y1="4.5" x2="14" y2="4.5"/>
+          <line x1="2" y1="8" x2="14" y2="8"/>
+          <line x1="2" y1="11.5" x2="9" y2="11.5"/>
+        </svg>
+        Reports
+      </div>
+      <div class="nav-item active">
+        <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="#3B6B52" stroke-width="1.4">
+          <circle cx="8" cy="8" r="2.5"/>
+          <path d="M8 2v1.5M8 12.5V14M2 8h1.5M12.5 8H14M3.9 3.9l1.1 1.1M11 11l1.1 1.1M11 3.9l-1.1 1.1M4.9 11l-1.1 1.1" stroke-linecap="round"/>
+        </svg>
+        Ask MPC
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Recent questions</div>
+      <div class="recent-item">
+        <span class="recent-dot"></span>
+        Why is revenue down this month?
+      </div>
+      <div class="recent-item">
+        <span class="recent-dot"></span>
+        What is my cancellation rate this week?
+      </div>
+      <div class="recent-item">
+        <span class="recent-dot"></span>
+        Which treatment types performed best in April?
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ════════════ MAIN PANEL ════════════ -->
+  <div class="main">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title">Ask MPC</div>
+        <div class="topbar-greeting">Good morning, <strong>Sarah</strong> — Sunridge Dental, Tuesday 5 May</div>
+      </div>
+      <div class="live-badge">
+        <span class="live-dot"></span>
+        Data current as of 08:42
+      </div>
+    </div>
+
+    <div class="attention-section">
+      <div class="attention-header">
+        <div class="attention-label">
+          What needs attention today
+          <span class="attention-count">3 items</span>
+        </div>
+        <div class="attention-meta">Found automatically · tap any card to investigate</div>
+      </div>
+      <div class="issue-cards">
+        <div class="issue-card red discussing">
+          <span class="issue-dot"></span>
+          <span class="issue-type">Revenue</span>
+          <span class="issue-summary">Down <strong>12% vs last month</strong> — hygiene appointments dropped 23% in Week 3</span>
+          <button class="issue-ask">Ask →</button>
+        </div>
+        <div class="issue-card amber">
+          <span class="issue-dot"></span>
+          <span class="issue-type">Appointments</span>
+          <span class="issue-summary">Cancellation rate <strong>18% this week</strong>, up from 12% average — 3 afternoon gaps today</span>
+          <button class="issue-ask">Ask →</button>
+        </div>
+        <div class="issue-card green">
+          <span class="issue-dot"></span>
+          <span class="issue-type">Follow-up needed</span>
+          <span class="issue-summary"><strong>2 treatment plans</strong> from last week have not been followed up — est. value £840</span>
+          <button class="issue-ask">Ask →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-divider">
+      <div class="divider-line"></div>
+      <div class="divider-label">Conversation</div>
+      <div class="divider-line"></div>
+    </div>
+
+    <div class="conversation">
+      <div class="convo-trigger">
+        <div class="trigger-chip">
+          <span class="trigger-chip-dot"></span>
+          Started from: Revenue · Down 12% vs last month
+        </div>
+      </div>
+      <div class="msg-user">
+        Why is revenue down this month?
+      </div>
+      <div class="msg-ai">
+        <div class="ai-tag">Ask MPC</div>
+        <div class="ai-body">
+          Revenue is down <strong>12% compared to last month</strong>, driven primarily by a <strong>23% drop in hygiene appointments during Week 3</strong> (15–19 May). This coincides with your hygienist being on annual leave. Your treatment acceptance rate is unchanged at 68%, so patient demand is not the issue — the appointment capacity simply was not there.
+        </div>
+        <div class="next-step">
+          <svg class="next-step-icon" width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M7 1L13 7L7 13" stroke="#3B6B52" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="1" y1="7" x2="13" y2="7" stroke="#3B6B52" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <span>
+            <strong>Suggested next step:</strong> Review your cover arrangements for planned staff absences. A locum hygienist for high-demand weeks could recover an estimated <strong>£1,200–1,800</strong> per absence.
+          </span>
+        </div>
+        <div class="card-actions">
+          <button class="card-btn">Show hygiene booking trends</button>
+          <button class="card-btn">Compare to last year</button>
+          <div class="feedback-row">
+            <button class="thumb" title="Helpful">▲</button>
+            <button class="thumb" title="Not helpful">▼</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="suggestions">
+      <div class="sug-label">You might also want to ask</div>
+      <div class="pills">
+        <button class="pill">Which clinicians were affected by the drop?</button>
+        <button class="pill">What is my utilisation rate?</button>
+        <button class="pill">How many new patients this month?</button>
+        <button class="pill">Show me this week's schedule gaps</button>
+      </div>
+    </div>
+
+    <div class="input-zone">
+      <div class="input-wrap">
+        <input class="input-field" type="text" placeholder="Ask a follow-up or a new question…">
+        <span class="input-hint">↵ to send</span>
+        <div class="send-btn">
+          <svg viewBox="0 0 16 16"><path d="M1.5 1.5l13 6.5-13 6.5V9.8l9-1.8-9-1.8V1.5z"/></svg>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+</body>
+</html>
